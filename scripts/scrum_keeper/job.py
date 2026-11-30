@@ -23,7 +23,7 @@ from pathlib import Path
 from .github_client import GhError, GhRateLimit
 from .ledger import Halted, HaltPresent, Ledger, LockBusy, halt_present, write_halt
 from .model import (Board, Item, Iteration, ITER_TITLE, ITER_TITLE_RE, ITERATION_DAYS, CAPACITY_RE, JST,
-                    days_to_sunday_inclusive, to_jst, week_start)
+                    NO_ITERATION_LABEL, days_to_sunday_inclusive, to_jst, week_start)
 from .ordering import EPS, order_key, overflow
 
 WEEKS_AHEAD = 3  # 「いつも 3 週先まで用意」。今週の先に 3 週、今週を入れて 4 本の Iteration を先に作っておく
@@ -308,6 +308,26 @@ def family(board: Board, item: Item) -> list[Item]:
     return [item] + kids
 
 
+def no_iteration_keys(board: Board) -> set[str]:
+    """週に入れん例外の課題の key。no-iteration ラベルが付いているか、親（その親も）に付いている物。
+
+    組織プラン・請求書と報告書・別の時期と決めた物が対象。子は親の決めに従うので、親だけにラベルを付ければ足りる。
+    親の鎖は盤にある課題だけ辿る（盤に無い親は見えんので、その子には自分でラベルを付ける）。
+    """
+    issues = {i.key: i for i in board.items if i.kind == "Issue"}
+    out: set[str] = set()
+    for item in issues.values():
+        seen: set[str] = set()
+        cur: Item | None = item
+        while cur is not None and cur.key not in seen:
+            if NO_ITERATION_LABEL in cur.labels:
+                out.add(item.key)
+                break
+            seen.add(cur.key)
+            cur = issues.get(cur.parent) if cur.parent else None
+    return out
+
+
 def find_mismatches(board: Board, week: dt.date) -> list[tuple[Item, str]]:
     it = board.iteration_by_start(week)
     if not it:
@@ -410,19 +430,22 @@ def job_fill_new_week(rn: Runner, ctx: Ctx, week: dt.date, filled: list[Board]) 
     """新しくできた一番先の週（今週の WEEKS_AHEAD 週先）を埋める。週に入っとらん物を盤の上から（全 Project 1 つの順）、
     量に空きがある一番早い週へ置く。
 
+    no-iteration ラベルの付いた物（親に付いた子も）は週に入れん例外なので、数えも置きもせず飛ばす。
     置き場所が一番先の週になった物だけ書く。もっと早い週に空きがある物は触らず「週なし」のまま見える所に残す
     （盤の上の物を先の週に隠さんため。早い週へ置くのは board_place.py の仕事）。早い週に置く予定の物は、その週の量に数える。
     """
     weeks = window(ctx)
     load = {w: sum(i.est for b in ctx.boards for i in workable(b, w)) for w in weeks}
+    exempt = {b.ref: no_iteration_keys(b) for b in ctx.boards}
     entries = [(b, i) for b in ctx.boards for i in b.items
-               if i.is_open_issue and not i.is_done and not i.iteration_id]
+               if i.is_open_issue and not i.is_done and not i.iteration_id and i.key not in exempt[b.ref]]
     plans: dict[str, dict[str, Move]] = {}
     placed: set[tuple[str, str]] = set()
     for b, c in ordered_entries(entries):
         if (b.ref, c.key) in placed:
             continue
-        group = [g for g in family(b, c) if not g.iteration_id and (b.ref, g.key) not in placed]
+        group = [g for g in family(b, c)
+                 if not g.iteration_id and (b.ref, g.key) not in placed and g.key not in exempt[b.ref]]
         est = sum(g.est for g in group)
         slot = next((w for w in weeks if load[w] + est <= week_cap(ctx, w) + EPS), None)
         if slot is None:

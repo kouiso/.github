@@ -52,7 +52,7 @@ BOARD_Q = """query($login:String!,$n:Int!,$after:String){repositoryOwner(login:$
     iterations{id title startDate duration} completedIterations{id title startDate duration}}}}}
  items(first:100,after:$after,orderBy:{field:POSITION,direction:ASC}){pageInfo{hasNextPage endCursor} nodes{id type
   content{__typename
-   ... on Issue{id number state updatedAt closedAt repository{nameWithOwner}
+   ... on Issue{id number state updatedAt closedAt repository{nameWithOwner} labels(first:50){nodes{name}}
      parent{number repository{nameWithOwner}} subIssues(first:50){nodes{number repository{nameWithOwner}}}}
    ... on PullRequest{number}}
   fieldValues(first:25){nodes{
@@ -128,6 +128,7 @@ def parse_board(node: dict, owner: str, number: int, item_nodes: list[dict]) -> 
             kids = [_key((s or {}).get("repository"), (s or {}).get("number"))
                     for s in ((c.get("subIssues") or {}).get("nodes") or [])]
             it.children = [k for k in kids if k]
+            it.labels = tuple(n["name"] for n in ((c.get("labels") or {}).get("nodes") or []) if n and n.get("name"))
         elif kind == "PullRequest":
             it.number = c.get("number") or 0
         numbers: dict[str, float] = {}

@@ -18,6 +18,8 @@ ITERATION_DAYS = 7  # 週は月曜始まりの 7 日
 # 量の目印。単位は Story Point（pt）。前の決まりの時間（h）の目印も読むが、時間の値は点に読み替えられんので使わん
 CAPACITY_RE = re.compile(r"scrum-keeper:capacity=(\d+(?:\.\d+)?)(pt|h) count_from=(\d{4}-\d{2}-\d{2})")
 BOARD_MARKER = "scrum-board: v1"
+# 週に入れん例外の印。課題に付けたラベルの名前。親に付いていれば子も同じ扱い（組織プランの子の SBI など）
+NO_ITERATION_LABEL = "no-iteration"
 
 
 def to_jst(now: dt.datetime) -> dt.datetime:
@@ -80,6 +82,7 @@ class Item:
     priority: str | None = None
     estimate: float | None = None  # Story Point（旧 Estimate）
     position: int = 0  # 盤の手で並べた順（items が返る順）の何番目か。0 が一番上。何を先にやるかはこれで決める
+    labels: tuple[str, ...] = ()  # 課題に付いたラベルの名前（読むのは NO_ITERATION_LABEL だけ。題名と同じく外には出さん）
 
     @property
     def key(self) -> str:
