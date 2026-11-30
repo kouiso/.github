@@ -1,71 +1,98 @@
 name: "新規開発・機能改修 (PBI)"
 description: "新しく作りたい・今あるものを良くしたい時に使います"
 labels: ["feature"]
+type: "Feature"
 body:
   - type: markdown
     attributes:
       value: |
-        分かる範囲で埋めてもらえれば十分です。埋まってない所は、こちらから聞きます。
+        > [!TIP]
+        > 分かる範囲で埋めてもらえれば十分です。技術的な話は「やり方の指定」以外に書かなくて大丈夫です。
 
   - type: textarea
     id: why
     attributes:
-      label: "なぜ欲しいか（必須）"
-      description: "困っとることを、そのまま書いてください。技術的な話はいりません。"
-      placeholder: |
-        例）毎月の請求書を1件ずつ手で作っとるので、月末に2日つぶれる。
+      label: "なぜやるのか（必須）"
+      description: "困っていること・やりたいことを、そのまま書いてください"
+      placeholder: "例：ユーザーが商品を比較できないため、コンバージョンが低下している"
     validations:
       required: true
 
-  - type: dropdown
-    id: priority
-    attributes:
-      label: "急ぎ具合（任意）"
-      options:
-        - "🔴 高（すぐ対応）"
-        - "🟡 中（次のスプリント）"
-        - "🟢 低（余裕があれば）"
-    validations:
-      required: false
-
   - type: textarea
-    id: clues
+    id: screenshots
     attributes:
-      label: "手がかり（任意）"
-      description: "画像や動画は、この囲みにドラッグ&ドロップするか貼り付けてください。似た機能の画面写真や手描きの図でも助かります。写真1枚の方が文章10行より早く正確に伝わります。"
-      value: |
+      label: "スクリーンショット / GIF / 動画 / Figma"
+      description: "デザインや参考画像があれば添付してください。写真1枚の方が文章10行より早く正確に伝わります。画像はこの囲みにドラッグ&ドロップできます。"
+      placeholder: |
         - 画面のURL：
         - Figma：
+        - 参考の画像や手描きの図：（ここにドラッグ&ドロップ）
     validations:
       required: false
 
-  - type: textarea
-    id: done-definition
+  - type: markdown
     attributes:
-      label: "どうなったら終わりか（必須）"
-      description: |
-        緑の囲みは消さず、その下の `- [ ]` の後ろに書いてください。
-
-        <details>
-        <summary>📝 書き方の例（押すと開きます）</summary>
-
-        - [ ] 〇〇の画面で△△ができるようになっとる
-        - [ ] 表示がデザイン（Figma等）と合っとる
-        - [ ] 今ある機能が崩れとらん
-
-        </details>
       value: |
         > [!TIP]
-        > ここが合否のラインです。「動くこと」やなく「何がどうなっとれば終わりか」を書いてください。
+        > ここは技術の人が書く項目です。わからなければ空のままで大丈夫です。
 
-        - [ ]
+        <details>
+        <summary>📝 記入例</summary>
+
+        1. 商品比較ページのコンポーネントを作成
+        2. 最大4商品まで比較可能にする
+        3. スペック項目ごとに並べて表示
+
+        **該当ファイルパス:**
+        - `src/pages/compare.tsx` (新規作成)
+        - `src/components/CompareTable.tsx` (新規作成)
+
+        </details>
+
+  - type: textarea
+    id: how
+    attributes:
+      label: "やり方の指定（任意・技術向け）"
+      description: "実装の指定がある場合のみ。わからない場合は空でOKです"
+      placeholder: |
+        - 該当ファイルパス：
+        1. ○○コンポーネントを作成
+        2. △△APIを呼び出す
+    validations:
+      required: false
+
+  - type: markdown
+    attributes:
+      value: |
+        > [!TIP]
+        > 「こうなっとれば終わり」をチェックリストで書いてください。
+
+        <details>
+        <summary>📝 記入例</summary>
+
+        - [ ] 最大4商品を選択して比較できる
+        - [ ] スペック項目が並べて表示される
+        - [ ] 各商品から直接カートに追加できる
+        - [ ] モバイルでも快適に操作できる
+        - [ ] デザインがFigmaと一致している
+
+        </details>
+
+  - type: textarea
+    id: complete
+    attributes:
+      label: "完成の定義（必須）"
+      description: "見て分かる事実をチェック項目で3〜5個。あいまいな言葉（使いやすく・きれいに）は使わない。"
+      placeholder: |
+        - [ ] ○○の画面で△△ができる
+        - [ ] 表示が Figma と一致している
     validations:
       required: true
 
   - type: textarea
     id: else
     attributes:
-      label: "その他（任意）"
-      description: "作り方に注文がある場合もここへ。書かれた内容は「指定」として扱い、勝手に変えず確認をとります。"
+      label: "その他"
+      description: "共有しておきたいことがあれば"
     validations:
       required: false
