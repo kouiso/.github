@@ -331,6 +331,83 @@ def test_12b_new_week_titles_follow_iso_week(tmp_path):
     assert iteration_title(dt.date(2025, 12, 29)) == "2026-W01 (12/29-01/04)"
 
 
+# 12c. no-iteration ラベルの付いた物は、新しい週を埋める時に飛ばす。親に付いていれば子も飛ばす
+def test_12c_fill_new_week_skips_no_iteration_label_and_its_children(tmp_path):
+    from scrum_keeper.github_client import BOARD_Q
+    from scrum_keeper.job import no_iteration_keys
+    weeks = monday_range(n=5)
+    fillers = [{"n": 130 + k, "week": w, "est": 176} for k, w in enumerate(["2026-11-02", "2026-11-09", "2026-11-16"])]
+    items = fillers + [
+        {"n": 150, "est": 5, "labels": ["no-iteration"]},                       # 印が付いた物
+        {"n": 151, "est": 5, "labels": ["bug", "no-iteration"]},                # 他のラベルと一緒でも印は効く
+        {"n": 152, "est": 5, "children": ["o/r#153"], "labels": ["no-iteration"]},  # 印が付いた親
+        {"n": 153, "est": 5, "parent": "o/r#152"},                              # 親に印があれば子も飛ばす
+        {"n": 154, "est": 5, "children": ["o/r#155"]},                          # 印の無い親
+        {"n": 155, "est": 5, "parent": "o/r#154", "labels": ["no-iteration"]},  # 印が付いた子だけ飛ばす
+        {"n": 156, "est": 5, "labels": ["no-iteration-not"]},                   # 名前が違えば印ではない
+        {"n": 157, "est": 5},                                                   # 普通の物
+        {"n": 158, "est": 5, "state": "CLOSED", "status": "Done", "labels": ["no-iteration"]},
+    ]
+    c = make_client(make_board(items, weeks=weeks))
+    assert "labels(first:50){pageInfo{hasNextPage endCursor} nodes{name}}" in BOARD_Q       # 本物の読み取りが印を取ってくる
+    assert no_iteration_keys(c.boards["o/1"]) == {f"o/r#{n}" for n in (150, 151, 152, 153, 155, 158)}
+    assert run(tmp_path, c, job="extend") == 0
+    new = "2026-11-23"
+    assert [week(c, "o/1", n) for n in (154, 156, 157)] == [new, new, new]     # 印の無い物は今まで通り入る
+    assert [week(c, "o/1", n) for n in (150, 151, 152, 153, 155)] == [None] * 5  # 印の付いた物は週なしのまま
+    placed = {w[2] for w in moved(c)}
+    assert not placed & {f"o/r#{n}" for n in (150, 151, 152, 153, 155, 158)}
+    # 何度回しても印の付いた物は動かん
+    assert run(tmp_path, c, job="extend") == 0
+    assert [week(c, "o/1", n) for n in (150, 152, 153, 155)] == [None] * 4
+    # 印が無ければ、同じ盤で全部入る（印の効きだけを試す対照）
+    plain = make_client(make_board([dict(i, labels=[]) for i in items], weeks=weeks))
+    assert run(tmp_path / "plain", plain, job="extend") == 0
+    assert all(week(plain, "o/1", n) == new for n in (150, 151, 152, 153, 154, 155, 156, 157))
+
+
+# 12c-2. 親子の読みがずれて、印の付いた親が子の配置から正規化で move を足されても、親は動かさん
+def test_12c2_exempt_parent_is_not_moved_by_pbi_normalization(tmp_path):
+    weeks = monday_range(n=5)
+    fillers = [{"n": 130 + k, "week": w, "est": 176} for k, w in enumerate(["2026-11-02", "2026-11-09", "2026-11-16"])]
+    items = fillers + [
+        {"n": 170, "est": 5, "children": ["o/r#171"], "labels": ["no-iteration"]},  # 子の一覧に 171 が居る親
+        {"n": 171, "est": 5},                                                       # 子側は親を読んでいない（読みのずれ）
+    ]
+    c = make_client(make_board(items, weeks=weeks))
+    assert run(tmp_path, c, job="extend") == 0
+    assert week(c, "o/1", 171) == "2026-11-23"
+    assert week(c, "o/1", 170) is None
+    assert "o/r#170" not in {w[2] for w in moved(c)}
+
+
+# 12c-3. ラベルが 50 件を超える課題でも、後ろの頁にある no-iteration を読む
+def test_12c3_label_pages_are_all_read():
+    from scrum_keeper.github_client import GhClient
+    c = GhClient()
+    issue = {"__typename": "Issue", "id": "I_1", "number": 1, "state": "OPEN", "repository": {"nameWithOwner": "o/r"},
+             "labels": {"pageInfo": {"hasNextPage": True, "endCursor": "c1"}, "nodes": [{"name": f"l{k}"} for k in range(50)]}}
+    pages = {"c1": {"pageInfo": {"hasNextPage": True, "endCursor": "c2"}, "nodes": [{"name": "x"}]},
+             "c2": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": [{"name": "no-iteration"}]}}
+    seen = []
+    c._gql = lambda q, **v: (seen.append(v["after"]), {"data": {"node": {"labels": pages[v["after"]]}}})[1]
+    nd = {"id": "PVTI_1", "content": issue}
+    c._complete_labels(nd)
+    assert seen == ["c1", "c2"]
+    assert "no-iteration" in [n["name"] for n in nd["content"]["labels"]["nodes"]]
+    assert len(nd["content"]["labels"]["nodes"]) == 52
+
+
+# 12d. 印の付いた物は量に数えん。印の付いた大きい物が、印の無い物を押し出さん
+def test_12d_no_iteration_items_do_not_use_up_new_week_capacity(tmp_path):
+    weeks = monday_range(n=5)
+    fillers = [{"n": 130 + k, "week": w, "est": 176} for k, w in enumerate(["2026-11-02", "2026-11-09", "2026-11-16"])]
+    items = fillers + [{"n": 160, "est": 170, "labels": ["no-iteration"]}, {"n": 161, "est": 170}]
+    c = make_client(make_board(items, weeks=weeks))
+    assert run(tmp_path, c, job="extend") == 0
+    assert week(c, "o/1", 160) is None and week(c, "o/1", 161) == "2026-11-23"
+
+
 # 13. 相手は allow.txt ∩ scrum-board: v1。_ で始まる題の物は触らん
 def test_13_targets_are_allow_list_intersect_marker(tmp_path):
     rows = [{"n": 130, "week": "2026-10-26"}]

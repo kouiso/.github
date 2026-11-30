@@ -52,7 +52,7 @@ BOARD_Q = """query($login:String!,$n:Int!,$after:String){repositoryOwner(login:$
     iterations{id title startDate duration} completedIterations{id title startDate duration}}}}}
  items(first:100,after:$after,orderBy:{field:POSITION,direction:ASC}){pageInfo{hasNextPage endCursor} nodes{id type
   content{__typename
-   ... on Issue{id number state updatedAt closedAt repository{nameWithOwner}
+   ... on Issue{id number state updatedAt closedAt repository{nameWithOwner} labels(first:50){pageInfo{hasNextPage endCursor} nodes{name}}
      parent{number repository{nameWithOwner}} subIssues(first:50){nodes{number repository{nameWithOwner}}}}
    ... on PullRequest{number}}
   fieldValues(first:25){nodes{
@@ -67,6 +67,9 @@ STATUS_UPDATES_Q = """query($id:ID!){node(id:$id){... on ProjectV2{statusUpdates
 
 REPOS_Q = """query($login:String!,$after:String){repositoryOwner(login:$login){repositories(first:100,after:$after,isArchived:false){
  pageInfo{hasNextPage endCursor} nodes{nameWithOwner object(expression:"HEAD:.github/scrum-board.yml"){... on Blob{text}}}}}}"""
+
+LABELS_Q = """query($id:ID!,$after:String){node(id:$id){... on Issue{labels(first:100,after:$after){
+ pageInfo{hasNextPage endCursor} nodes{name}}}}}"""
 
 ISSUES_Q = """query($o:String!,$r:String!,$after:String){repository(owner:$o,name:$r){issues(states:OPEN,first:100,after:$after){
  pageInfo{hasNextPage endCursor} nodes{id number}}}}"""
@@ -128,6 +131,7 @@ def parse_board(node: dict, owner: str, number: int, item_nodes: list[dict]) -> 
             kids = [_key((s or {}).get("repository"), (s or {}).get("number"))
                     for s in ((c.get("subIssues") or {}).get("nodes") or [])]
             it.children = [k for k in kids if k]
+            it.labels = tuple(n["name"] for n in ((c.get("labels") or {}).get("nodes") or []) if n and n.get("name"))
         elif kind == "PullRequest":
             it.number = c.get("number") or 0
         numbers: dict[str, float] = {}
@@ -213,7 +217,26 @@ class GhClient:
             if not page["pageInfo"]["hasNextPage"]:
                 break
             after = page["pageInfo"]["endCursor"]
+        for nd in item_nodes:
+            self._complete_labels(nd)
         return parse_board(node, owner, number, item_nodes)
+
+    def _complete_labels(self, nd: dict | None) -> None:
+        """課題のラベルが 50 件を超える時、残りの頁を読んで nodes に足す。
+
+        no-iteration が 50 件目より後ろに有ると、頁を読まん限り除外の判定から漏れて週に入れてしまうため。
+        """
+        c = (nd or {}).get("content") or {}
+        labels = c.get("labels") or {}
+        info = labels.get("pageInfo") or {}
+        while info.get("hasNextPage") and c.get("id"):
+            d = self._gql(LABELS_Q, id=c["id"], after=info.get("endCursor"))
+            page = (((d.get("data") or {}).get("node") or {}).get("labels"))
+            if not page:
+                break
+            labels["nodes"] = (labels.get("nodes") or []) + (page.get("nodes") or [])
+            info = page.get("pageInfo") or {}
+            labels["pageInfo"] = info
 
     def read_board_head(self, owner: str, number: int) -> tuple[str, str]:
         d = self._gql("query($login:String!,$n:Int!){repositoryOwner(login:$login){... on ProjectV2Owner{"

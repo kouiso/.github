@@ -55,7 +55,7 @@ def raw_project(items, weeks=None, description=DESC, title="Board", completed_be
 
 
 def raw_item(i):
-    """i: n, repo, state, status, week, prio, est, est_field, updated, closed, parent, children, kind, legacy
+    """i: n, repo, state, status, week, prio, est, est_field, updated, closed, parent, children, labels, kind, legacy
 
     legacy: 盤から消える項目（Wait・Carryover・Start date・End date）の値。keeper が読まんことを試すため
     """
@@ -83,6 +83,7 @@ def raw_item(i):
         content = {"__typename": "Issue", "id": f"I_{repo}_{n}", "number": n, "title": TITLE,
                    "state": i.get("state", "OPEN"), "updatedAt": i.get("updated", "2026-11-01T00:00:00Z"),
                    "closedAt": i.get("closed"), "repository": {"nameWithOwner": repo},
+                   "labels": {"nodes": [{"name": x} for x in i.get("labels", [])]},
                    "parent": ({"number": int(i["parent"].split("#")[1]), "repository": {"nameWithOwner": i["parent"].split("#")[0]}}
                               if i.get("parent") else None),
                    "subIssues": {"nodes": [{"number": int(c.split("#")[1]), "repository": {"nameWithOwner": c.split("#")[0]}}
