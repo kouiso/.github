@@ -52,6 +52,7 @@ python3 scripts/scrum_keeper/scrum_keeper.py (--board <owner>/<番号> [--board 
   - `--board` は何回でも書けます。書いた物には必ず動きます。
   - `--boards-file` は `owner/番号` を 1 行ずつ書いたファイル（`#` から後は読まない）。書いた物は全部相手です。
     launchd の入口は引数が無い時、決めた commit の `scripts/scrum_keeper/boards.txt` をこれで読みます。
+    今の `boards.txt` は horsemanager の盤（`ritmo-inc/2`）だけです。他の盤には Iteration も Status update も書きません。
   - `--allow` は同じ形のファイルで、説明文に `scrum-board: v1` がある Project だけが相手です。題名が `_` で始まる物は飛ばします。
 - 1 つの Project が読めない時（無い・権限が無い・Iteration の項目が無い）や、1 つの Project の仕事の途中で gh が失敗した時は、
   `board failed board=<owner>/<番号> ...` をログに書いてその Project だけ飛ばし、残りの盤ごとの仕事は回します。読めない
