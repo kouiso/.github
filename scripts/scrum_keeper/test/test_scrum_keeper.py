@@ -354,7 +354,7 @@ def test_12c_fill_new_week_skips_no_iteration_label_and_its_children(tmp_path):
         {"n": 158, "est": 5, "state": "CLOSED", "status": "Done", "labels": ["no-iteration"]},
     ]
     c = make_client(make_board(items, weeks=weeks))
-    assert "labels(first:50){nodes{name}}" in BOARD_Q       # 本物の読み取りが印を取ってくる
+    assert "labels(first:50){pageInfo{hasNextPage endCursor} nodes{name}}" in BOARD_Q       # 本物の読み取りが印を取ってくる
     assert no_iteration_keys(c.boards["o/1"]) == {f"o/r#{n}" for n in (150, 151, 152, 153, 155, 158)}
     assert run(tmp_path, c, job="extend") == 0
     new = "2026-11-23"
@@ -369,6 +369,38 @@ def test_12c_fill_new_week_skips_no_iteration_label_and_its_children(tmp_path):
     plain = make_client(make_board([dict(i, labels=[]) for i in items], weeks=weeks))
     assert run(tmp_path / "plain", plain, job="extend") == 0
     assert all(week(plain, "o/1", n) == new for n in (150, 151, 152, 153, 154, 155, 156, 157))
+
+
+# 12c-2. 親子の読みがずれて、印の付いた親が子の配置から正規化で move を足されても、親は動かさん
+def test_12c2_exempt_parent_is_not_moved_by_pbi_normalization(tmp_path):
+    weeks = monday_range(n=5)
+    fillers = [{"n": 130 + k, "week": w, "est": 176} for k, w in enumerate(["2026-11-02", "2026-11-09", "2026-11-16"])]
+    items = fillers + [
+        {"n": 170, "est": 5, "children": ["o/r#171"], "labels": ["no-iteration"]},  # 子の一覧に 171 が居る親
+        {"n": 171, "est": 5},                                                       # 子側は親を読んでいない（読みのずれ）
+    ]
+    c = make_client(make_board(items, weeks=weeks))
+    assert run(tmp_path, c, job="extend") == 0
+    assert week(c, "o/1", 171) == "2026-11-23"
+    assert week(c, "o/1", 170) is None
+    assert "o/r#170" not in {w[2] for w in moved(c)}
+
+
+# 12c-3. ラベルが 50 件を超える課題でも、後ろの頁にある no-iteration を読む
+def test_12c3_label_pages_are_all_read():
+    from scrum_keeper.github_client import GhClient
+    c = GhClient()
+    issue = {"__typename": "Issue", "id": "I_1", "number": 1, "state": "OPEN", "repository": {"nameWithOwner": "o/r"},
+             "labels": {"pageInfo": {"hasNextPage": True, "endCursor": "c1"}, "nodes": [{"name": f"l{k}"} for k in range(50)]}}
+    pages = {"c1": {"pageInfo": {"hasNextPage": True, "endCursor": "c2"}, "nodes": [{"name": "x"}]},
+             "c2": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": [{"name": "no-iteration"}]}}
+    seen = []
+    c._gql = lambda q, **v: (seen.append(v["after"]), {"data": {"node": {"labels": pages[v["after"]]}}})[1]
+    nd = {"id": "PVTI_1", "content": issue}
+    c._complete_labels(nd)
+    assert seen == ["c1", "c2"]
+    assert "no-iteration" in [n["name"] for n in nd["content"]["labels"]["nodes"]]
+    assert len(nd["content"]["labels"]["nodes"]) == 52
 
 
 # 12d. 印の付いた物は量に数えん。印の付いた大きい物が、印の無い物を押し出さん

@@ -459,7 +459,9 @@ def job_fill_new_week(rn: Runner, ctx: Ctx, week: dt.date, filled: list[Board]) 
                 plans.setdefault(b.ref, {})[g.key] = Move(g, target.id, "fill-new-week")
     for b in ctx.boards:
         if b.ref in plans:
-            rn.execute_moves(b, "extend", list(apply_pbi_rule(b, plans[b.ref]).values()))
+            normalized = apply_pbi_rule(b, plans[b.ref])
+            # 親の move は正規化で足される。親子の読みがずれても、印の付いた課題は動かさん
+            rn.execute_moves(b, "extend", [m for k, m in normalized.items() if k not in exempt[b.ref]])
 
 
 # ------------------------------------------------------------------ carryover
