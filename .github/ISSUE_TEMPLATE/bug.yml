@@ -1,87 +1,174 @@
 name: "バグ修正・機能改修 (PBI)"
 description: "今あるものが壊れとる・使いにくい時に使います"
 labels: ["bug"]
+type: "Bug"
 body:
   - type: markdown
     attributes:
       value: |
-        分かる範囲で埋めてもらえれば十分です。埋まってない所は、こちらから聞きます。
+        > [!TIP]
+        > 分かる範囲で埋めてもらえれば十分です。技術的な話は「やり方の指定」以外に書かなくて大丈夫です。
 
   - type: textarea
     id: why
     attributes:
       label: "なぜ直したいか（必須）"
-      description: "困っとることを、そのまま書いてください。技術的な話はいりません。"
+      description: "困っていることを、そのまま書いてください"
+      placeholder: "例：検索しても結果が出ず、主要機能が使えない"
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        > [!TIP]
+        > ここから3つは「どう壊れとるか」を整理する項目です。分かる範囲で大丈夫です。
+
+        <details>
+        <summary>📝 記入例</summary>
+
+        **再現手順**
+        1. 馬の一覧画面を開く
+        2. 検索窓に「はなこ」と入れて検索する
+        3. 画面が真っ白になる
+
+        **現状（実際の動作）**
+        - 画面が真っ白になり、何も表示されない
+
+        **期待動作**
+        - 「はなこ」の検索結果が一覧で表示される
+
+        **発生頻度・環境**
+        - ほぼ毎回発生 / iPhone 15・Safari / 自分だけでなく同じチームの2人でも確認
+
+        </details>
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: "再現手順（必須）"
+      description: "同じことが起きる手順を書いてください"
       placeholder: |
-        例）注文履歴が開けんので、問い合わせが来るたびに手作業で調べとる。
+        1. ○○画面を開く
+        2. △△ボタンを押す
+        3. エラーが出る
     validations:
       required: true
 
   - type: textarea
-    id: what-happened
+    id: current
     attributes:
-      label: "何が起きたか（必須）"
-      description: "3つとも埋まっとると、こちらで再現できます。途中まででも構いません。"
-      value: |
-        - 本当はこうなってほしい：
-        - 実際はこうなった：
-        - どうしたら同じことが起きるか：
+      label: "現状（実際の動作）（必須）"
+      description: "今、実際にどうなっているかを書いてください"
+      placeholder: "例：エラーが出て画面が真っ白になり、何も表示されない"
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: "期待動作（必須）"
+      description: "本来どうなってほしいかを書いてください"
+      placeholder: "例：「はなこ」の検索結果が一覧で表示される"
     validations:
       required: true
 
   - type: dropdown
-    id: severity
+    id: frequency
     attributes:
-      label: "どれくらい困っとるか（必須）"
-      description: "🔴 を選んだ場合は、確認を待たずに復旧を優先します。"
+      label: "発生頻度（必須）"
+      description: "同じ手順でどのくらいの確率で起きますか？"
       options:
-        - "🔴 Critical（本番が止まっとる・データが消えた）"
-        - "🟠 High（主要な機能が使えん）"
-        - "🟡 Medium（回避策はある）"
-        - "🟢 Low（軽微・見た目の話）"
+        - 毎回
+        - ほぼ毎回（8割以上）
+        - 時々（半分くらい）
+        - まれ（1〜2回）
+        - 不明
     validations:
       required: true
 
   - type: textarea
-    id: clues
+    id: environment
     attributes:
-      label: "手がかり（任意）"
-      description: "画面の写真や動画は、この囲みにドラッグ&ドロップするか貼り付けてください。写真1枚の方が文章10行より早く正確に伝わります。URLや端末は分かる範囲で。"
-      value: |
+      label: "端末 / OS / ブラウザ / 影響範囲（必須）"
+      description: "起きている環境と、どのくらい広い範囲で起きているかを書いてください。分からない項目は「わからない」で大丈夫です。"
+      placeholder: |
+        - 端末 / OS / ブラウザ：
+        - 影響範囲（自分だけ？ 他の人でも発生？）：
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: "スクリーンショット / GIF / 動画 / Figma（必須）"
+      description: "画像1枚の方が文章10行より早く正確に伝わります。画像はこの囲みにドラッグ&ドロップできます。画面が無い不具合（裏側の計算だけ等）の時は「見せられない理由: 〜」と1行書けば大丈夫です。"
+      placeholder: |
         - 画面のURL：
         - Figma：
-        - 端末 / OS / ブラウザ：
+        - 起きた画面の画像：（ここにドラッグ&ドロップ）
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        > [!TIP]
+        > ここは技術の人が書く項目です。わからなければ空のままで大丈夫です。
+
+        <details>
+        <summary>📝 記入例</summary>
+
+        1. `next/image` コンポーネントに変更する
+        2. AVIF/WebP形式を有効化する
+
+        **該当ファイルパス:**
+        - `src/components/Hero.tsx` (L45-L60)
+
+        </details>
+
+  - type: textarea
+    id: how
+    attributes:
+      label: "やり方の指定（任意・技術向け）"
+      description: "実装の指定がある場合のみ。わからない場合は空でOKです"
+      placeholder: |
+        - 該当ファイルパス：
     validations:
       required: false
 
-  - type: textarea
-    id: done-definition
+  - type: markdown
     attributes:
-      label: "どうなったら終わりか（必須）"
-      description: |
-        緑の囲みは消さず、その下の `- [ ]` の後ろに書いてください。
-
-        <details>
-        <summary>📝 書き方の例（押すと開きます）</summary>
-
-        - [ ] 開けんかった画面が、ちゃんと開くようになっとる
-        - [ ] 前に出とったエラーが出んようになっとる
-        - [ ] 他の画面が崩れとらん
-        - [ ] 同じことが二度と起きんように、自動の試験を足した
-
-        </details>
       value: |
         > [!TIP]
-        > ここが合否のラインです。「動くこと」やなく「何がどうなっとれば終わりか」を書いてください。
+        > 「こうなっとれば終わり」をチェックリストで書いてください。
 
-        - [ ]
+        <details>
+        <summary>📝 記入例</summary>
+
+        - [ ] 問題が発生していた画面で正しく表示される
+        - [ ] 修正前のエラーが再現しなくなっている
+        - [ ] 他の画面が崩れていない
+        - [ ] iOS・Androidどちらでも正常に動作する
+        - [ ] 同じ不具合を拾う自動テストを足した（二度と起きんように）
+
+        </details>
+
+  - type: textarea
+    id: complete
+    attributes:
+      label: "完成の定義（必須）"
+      description: "見て分かる事実をチェック項目で3〜5個。"
+      placeholder: |
+        - [ ] 再現手順をやってもエラーが出ない
+        - [ ] 同じ不具合を拾う自動テストがある
     validations:
       required: true
 
   - type: textarea
     id: else
     attributes:
-      label: "その他（任意）"
-      description: "直し方に注文がある場合もここへ。書かれた内容は「指定」として扱い、勝手に変えず確認をとります。"
+      label: "その他"
+      description: "共有しておきたいことがあれば"
     validations:
       required: false
