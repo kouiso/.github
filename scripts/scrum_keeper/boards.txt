@@ -1,7 +1,6 @@
 # scrum_keeper が 15 分ごとに回す GitHub Project（<owner>/<番号> を 1 行ずつ）。
 # launchd の入口は引数が無い時にこのファイルを読む。1 つ読めんでも残りの盤ごとの仕事（extend・carryover・sync・report）は
 # 回るが、全 Project で 1 つの量を使う仕事（capacity・stalled-b・okawari・埋め）はその回まるごと飛ばす。失敗はログに残る。
-# 作り方: `gh project list --owner ritmo-inc` と `--owner kouiso` の開いとる Project 全部（2026-11-07）。
-# 除いた物: ritmo-inc/5（試しの盤。消す予定）、ritmo-inc/11（repo が無い。消す予定）。
-# 2026-11-30 変更: 盤の管理は horsemanager（ritmo-inc/2）だけにした（持ち主の指示）。他の盤は回さない・書かない・Status update も出さない。
+# 2026-11-07 は ritmo-inc と kouiso の開いとる Project 全部（63 盤）を回していた。
+# 2026-11-30 から盤の管理は horsemanager（ritmo-inc/2）だけにした（持ち主の指示）。他の盤は回さない・書かない・Status update も出さない。
 ritmo-inc/2
