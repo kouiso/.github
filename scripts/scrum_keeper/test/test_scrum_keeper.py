@@ -851,3 +851,13 @@ def test_28_null_nodes_do_not_crash_the_tick(tmp_path, capsys):
     err = capsys.readouterr().err
     assert "board failed board=o/2 step=read: TypeError" in err
     assert {w[1] for w in moved(c2)} == {"o/1"}
+
+
+# 26. 決めた commit の boards.txt は horsemanager の盤（ritmo-inc/2）だけを相手にする。他の盤を足す時はこの試験を意図して直す
+def test_26_committed_boards_file_targets_only_horsemanager_board():
+    from pathlib import Path
+
+    from scrum_keeper.scrum_keeper import read_allow
+
+    boards_file = Path(__file__).resolve().parents[1] / "boards.txt"
+    assert read_allow(str(boards_file)) == ["ritmo-inc/2"]
