@@ -33,6 +33,33 @@ body:
       required: false
 
   - type: textarea
+    id: progress
+    attributes:
+      label: "今どこまで（必須）"
+      description: "済んだこと・決まったことを書いてください。まだ何もしていなければ「未着手」で大丈夫です。"
+      placeholder: "（記入例）新しいアドレスは用意できた。設定はまだ変えていない"
+    validations:
+      required: true
+
+  - type: textarea
+    id: next
+    attributes:
+      label: "次にやること（必須）"
+      description: "次に手を付けることを書いてください。分からなければ「わからない」で大丈夫です。"
+      placeholder: "（記入例）送信先の設定を変えて、テスト送信をする"
+    validations:
+      required: true
+
+  - type: textarea
+    id: decision
+    attributes:
+      label: "誰の判断待ち（必須）"
+      description: "誰の、どんな判断を待っているかを書いてください。無ければ「判断待ちなし」、分からなければ「わからない」と書いてください。"
+      placeholder: "（記入例）判断待ちなし ／ ○○さん：切り替える日を決めてほしい"
+    validations:
+      required: true
+
+  - type: textarea
     id: done-definition
     attributes:
       label: "完了の定義（必須）"

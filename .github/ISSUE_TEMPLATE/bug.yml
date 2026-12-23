@@ -110,6 +110,33 @@ body:
     validations:
       required: true
 
+  - type: textarea
+    id: progress
+    attributes:
+      label: "今どこまで（必須）"
+      description: "調べたこと・試したことなど、対応がどこまで進んだかを書いてください（画面の状態は上の「現状」へ）。まだ何もしていなければ「未着手」で大丈夫です。"
+      placeholder: "例：自分の端末でも同じ現象を確認した。原因はまだ分からない"
+    validations:
+      required: true
+
+  - type: textarea
+    id: next
+    attributes:
+      label: "次にやること（必須）"
+      description: "次に手を付けることを書いてください。分からなければ「わからない」で大丈夫です。"
+      placeholder: "例：検索の処理を調べて、原因を特定する"
+    validations:
+      required: true
+
+  - type: textarea
+    id: decision
+    attributes:
+      label: "誰の判断待ち（必須）"
+      description: "誰の、どんな判断を待っているかを書いてください。無ければ「判断待ちなし」、分からなければ「わからない」と書いてください。"
+      placeholder: "例：判断待ちなし ／ ○○さん：直すまで検索を止めてよいか"
+    validations:
+      required: true
+
   - type: markdown
     attributes:
       value: |
